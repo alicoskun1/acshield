@@ -1,0 +1,250 @@
+(() => {
+  "use strict";
+
+  const HISTORY_KEY = "acshield-analysis-history";
+  const REPORTS_KEY = "acshield-reports";
+  const MAX_HISTORY = 5;
+
+  const examples = {
+    cargo: "PTT: Adres hatası nedeniyle kargonuz teslim edilemedi. Son 2 saat içinde bilgilerinizi güncelleyin: http://ptt-kargo-teslim.xyz",
+    bank: "Ziraat: Hesabınız askıya alınacak! Burs onaylandı, hemen tıklayın ve IBAN bilgilerinizi doğrulayın: http://ziraat-burs.click",
+    safe: "Merhaba, yarın saat 10.00'da görüşmek üzere. Toplantı notlarını e-posta ile gönderdim."
+  };
+
+  const suspiciousExtensions = new Set([
+    "xyz", "top", "click", "tk", "buzz", "icu", "online", "work", "country", "gq"
+  ]);
+  const shorteners = new Set([
+    "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd",
+    "buff.ly", "cutt.ly", "rebrand.ly", "tiny.cc", "rb.gy"
+  ]);
+  const urgencyTerms = [
+    { pattern: /icra\s+takibi/i, finding: "“İcra takibi” ifadesiyle hukuki sonuç korkusu oluşturuluyor.", score: 24 },
+    { pattern: /adres\s+hatas[ıi]/i, finding: "“Adres hatası” ifadesiyle kargo teslimatı bahanesi kullanılıyor.", score: 20 },
+    { pattern: /hesab[ıi]n[ıi]z\s+ask[ıi]ya/i, finding: "Hesabın askıya alınacağı söylenerek hızlı hareket etmeniz isteniyor.", score: 24 },
+    { pattern: /hemen\s+t[ıi]klay[ıi]n/i, finding: "“Hemen tıklayın” gibi aciliyet yaratan bir ifade kullanılıyor.", score: 18 },
+    { pattern: /son\s+\d+\s+saat/i, finding: "Kısa bir süre sınırı belirtilerek baskı kuruluyor.", score: 18 },
+    { pattern: /burs\s+onayland[ıi]/i, finding: "Beklenmedik burs vaadi kişisel veya finansal bilgi toplama amacı taşıyabilir.", score: 20 },
+    { pattern: /\bkapora\b/i, finding: "Kapora istenmesi maddi kayıp riski oluşturabilir.", score: 22 },
+    { pattern: /\bIBAN\b/i, finding: "IBAN talep ediliyor; finansal bilgilerinizi doğrulamadan paylaşmayın.", score: 18 },
+    { pattern: /cezal[ıi]\s+i[sş]lem/i, finding: "“Cezalı işlem” ifadesiyle korku ve aciliyet oluşturuluyor.", score: 22 },
+    { pattern: /ödül|ödeme\s+bekliyor|ücretsiz\s+hediye/i, finding: "Beklenmedik ödül veya ödeme vaadi şüpheli olabilir.", score: 14 }
+  ];
+  const impersonationChecks = [
+    { name: "PTT", mention: /\bptt\b/i, domains: ["ptt.gov.tr"] },
+    { name: "e-Devlet", mention: /e[\s-]?devlet|turkiye\.gov\.tr/i, domains: ["turkiye.gov.tr"] },
+    { name: "Ziraat", mention: /\bziraat\b/i, domains: ["ziraatbank.com.tr"] },
+    { name: "VakıfBank", mention: /vak[ıi]f\s*bank/i, domains: ["vakifbank.com.tr"] },
+    { name: "HGS", mention: /\bhgs\b/i, domains: ["ptt.gov.tr", "kgm.gov.tr"] },
+    { name: "KYK", mention: /\bkyk\b/i, domains: ["gsb.gov.tr", "turkiye.gov.tr"] },
+    { name: "Yurtiçi Kargo", mention: /yurti[çc]i\s*kargo/i, domains: ["yurticikargo.com"] }
+  ];
+
+  const input = document.querySelector("#message-input");
+  const formMessage = document.querySelector("#form-message");
+  const results = document.querySelector("#results");
+  const riskCard = document.querySelector("#risk-card");
+  const historyList = document.querySelector("#history-list");
+  const emptyHistory = document.querySelector("#empty-history");
+  let latestAnalysis = null;
+
+  // URL'leri ayıkla; alan adını güvenli biçimde URL nesnesiyle normalize et.
+  function extractUrls(text) {
+    const urlPattern = /\b(?:https?:\/\/|www\.)[^\s<>"']+|\b(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>"']*)?/gi;
+    const matches = text.match(urlPattern) || [];
+    return [...new Set(matches.map((match) => {
+      const clean = match.replace(/[),.!?;:'"\]}]+$/g, "");
+      try {
+        return new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(clean) ? clean : `https://${clean}`);
+      } catch {
+        return null;
+      }
+    }).filter(Boolean))];
+  }
+
+  function isDomainOrSubdomain(hostname, domain) {
+    return hostname === domain || hostname.endsWith(`.${domain}`);
+  }
+
+  function analyzeMessage(text) {
+    let score = 0;
+    const findings = [];
+    const addFinding = (message, points) => {
+      findings.push(message);
+      score += points;
+    };
+    const urls = extractUrls(text);
+
+    if (urls.length === 0) {
+      findings.push("Mesajda analiz edilebilecek bir bağlantı bulunamadı.");
+    }
+
+    for (const url of urls) {
+      const host = url.hostname.toLowerCase();
+      const extension = host.split(".").pop();
+      if (suspiciousExtensions.has(extension)) {
+        addFinding(`Bağlantı, sıkça kötüye kullanılabilen “.${extension}” uzantısını kullanıyor.`, 32);
+      }
+      if ([...shorteners].some((domain) => isDomainOrSubdomain(host, domain))) {
+        addFinding("Kısaltılmış bağlantının gerçek hedefi gizli; tıklamadan önce hedef doğrulanamıyor.", 32);
+      }
+      if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host) || (host.startsWith("[") && host.endsWith("]"))) {
+        addFinding("Bağlantı bir IP adresine yöneliyor; bu, sahte sitelerde görülebilen bir işarettir.", 32);
+      }
+      if (url.protocol === "http:") {
+        addFinding("Bağlantı HTTPS yerine şifrelenmemiş HTTP kullanıyor.", 18);
+      }
+    }
+
+    for (const check of impersonationChecks) {
+      if (!check.mention.test(text)) continue;
+      const hasOfficialDomain = urls.length > 0 && urls.every((url) =>
+        check.domains.some((domain) => isDomainOrSubdomain(url.hostname.toLowerCase(), domain))
+      );
+      if (!hasOfficialDomain) {
+        addFinding(`${check.name} adı geçiyor ancak bağlantı resmi alan adıyla eşleşmiyor (veya resmi bağlantı yok). Kurum taklidi olabilir.`, 38);
+      }
+    }
+
+    for (const term of urgencyTerms) {
+      if (term.pattern.test(text)) addFinding(term.finding, term.score);
+    }
+
+    if (findings.length === (urls.length === 0 ? 1 : 0)) {
+      findings.push("Belirgin bir şüpheli bağlantı veya yaygın dolandırıcılık ifadesi tespit edilmedi. Yine de göndereni doğrulayın.");
+    }
+
+    score = Math.max(0, Math.min(100, score));
+    return { score, findings, message: text, timestamp: new Date().toISOString() };
+  }
+
+  function riskLevel(score) {
+    if (score <= 30) return { className: "safe", label: "Güvenli", summary: "Belirgin bir risk işareti bulunmadı. Yine de dikkatli olun." };
+    if (score <= 65) return { className: "suspicious", label: "Şüpheli", summary: "Bazı risk işaretleri bulundu. Bağlantıya tıklamadan önce doğrulayın." };
+    return { className: "danger", label: "Yüksek Risk", summary: "Birden fazla önemli risk işareti bulundu. Bağlantıya tıklamayın ve bilgi paylaşmayın." };
+  }
+
+  function readStorage(key, fallback) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key));
+      return Array.isArray(value) ? value : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function saveHistory(analysis) {
+    const history = readStorage(HISTORY_KEY, []);
+    history.unshift({ message: analysis.message, score: analysis.score, timestamp: analysis.timestamp });
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, MAX_HISTORY)));
+    } catch {
+      formMessage.textContent = "Tarayıcı hafızasına erişilemedi; analiz sonucu yine de gösteriliyor.";
+    }
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const history = readStorage(HISTORY_KEY, []);
+    historyList.replaceChildren();
+    emptyHistory.hidden = history.length > 0;
+    for (const item of history.slice(0, MAX_HISTORY)) {
+      const level = riskLevel(Number(item.score) || 0);
+      const row = document.createElement("li");
+      row.className = "history-item";
+      const text = document.createElement("span");
+      text.className = "history-text";
+      text.textContent = String(item.message || "").replace(/\s+/g, " ").slice(0, 140) || "Boş mesaj";
+      text.title = text.textContent;
+      const badge = document.createElement("span");
+      badge.className = `history-score ${level.className}`;
+      badge.textContent = `${Number(item.score) || 0}/100 · ${level.label}`;
+      row.append(text, badge);
+      historyList.append(row);
+    }
+  }
+
+  function displayAnalysis(analysis) {
+    const level = riskLevel(analysis.score);
+    document.querySelector("#risk-score").textContent = String(analysis.score);
+    document.querySelector("#risk-label").textContent = level.label;
+    document.querySelector("#risk-summary").textContent = level.summary;
+    riskCard.className = `risk-card ${level.className}`;
+    const findingsList = document.querySelector("#findings-list");
+    findingsList.replaceChildren();
+    for (const finding of analysis.findings) {
+      const item = document.createElement("li");
+      item.textContent = finding;
+      findingsList.append(item);
+    }
+    results.hidden = false;
+    document.querySelector("#report-message").textContent = "";
+    document.querySelector("#report-button").disabled = false;
+    results.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  document.querySelector("#analyze-button").addEventListener("click", () => {
+    const message = input.value.trim();
+    formMessage.textContent = "";
+    if (!message) {
+      formMessage.textContent = "Lütfen analiz etmek için bir SMS veya bağlantı girin.";
+      input.focus();
+      return;
+    }
+    latestAnalysis = analyzeMessage(message);
+    displayAnalysis(latestAnalysis);
+    saveHistory(latestAnalysis);
+  });
+
+  document.querySelector("#paste-button").addEventListener("click", async () => {
+    formMessage.textContent = "";
+    try {
+      if (!navigator.clipboard?.readText) throw new Error("Clipboard API kullanılamıyor.");
+      const text = await navigator.clipboard.readText();
+      if (!text) {
+        formMessage.textContent = "Panoda yapıştırılacak bir metin bulunamadı.";
+        return;
+      }
+      input.value = text;
+      input.focus();
+    } catch {
+      formMessage.textContent = "Panoya erişilemedi. Metni kopyalayıp kutuya elle yapıştırabilirsiniz.";
+    }
+  });
+
+  document.querySelectorAll("[data-example]").forEach((button) => {
+    button.addEventListener("click", () => {
+      input.value = examples[button.dataset.example];
+      formMessage.textContent = "";
+      input.focus();
+    });
+  });
+
+  document.querySelector("#report-button").addEventListener("click", () => {
+    if (!latestAnalysis) return;
+    const reports = readStorage(REPORTS_KEY, []);
+    reports.unshift({
+      message: latestAnalysis.message,
+      score: latestAnalysis.score,
+      timestamp: new Date().toISOString()
+    });
+    try {
+      localStorage.setItem(REPORTS_KEY, JSON.stringify(reports.slice(0, 50)));
+      document.querySelector("#report-message").textContent = "Bildiriminiz bu tarayıcıya kaydedildi. Teşekkürler.";
+      document.querySelector("#report-button").disabled = true;
+    } catch {
+      document.querySelector("#report-message").textContent = "Bildirim kaydedilemedi; tarayıcı hafızası kullanılamıyor.";
+    }
+  });
+
+  document.querySelector("#clear-history-button").addEventListener("click", () => {
+    try {
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+    } catch {
+      emptyHistory.textContent = "Geçmiş temizlenemedi; tarayıcı hafızasına erişilemiyor.";
+    }
+  });
+
+  renderHistory();
+})();

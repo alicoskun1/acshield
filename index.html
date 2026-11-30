@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="description" content="Şüpheli SMS ve bağlantılar için açıklanabilir güvenlik analizi.">
+    <title>ACShield – Akıllı SMS ve Bağlantı Güvenlik Asistanı</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#" aria-label="ACShield ana sayfa">
+        <svg class="brand-icon" viewBox="0 0 48 48" role="img" aria-label="Kalkan">
+          <path d="M24 4 41 10v12c0 11-7.3 18.5-17 22C14.3 40.5 7 33 7 22V10L24 4Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+          <path d="m16.5 23.5 5 5 10-11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>ACShield</span>
+      </a>
+      <span class="header-caption">Akıllı SMS ve Bağlantı Güvenlik Asistanı</span>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">DİJİTAL GÜVENLİĞİNİZ İÇİN</p>
+        <h1 id="page-title">Şüpheli mesajları birlikte inceleyelim.</h1>
+        <p>SMS veya bağlantı metnini aşağıya yapıştırın. ACShield, dikkat edilmesi gereken işaretleri açıkça gösterir.</p>
+      </section>
+
+      <section class="panel analyzer" aria-labelledby="analyzer-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="analyzer-title">Mesajı analiz et</h2>
+            <p>Kişisel bilgilerinizi ve doğrulama kodlarınızı paylaşmayın.</p>
+          </div>
+          <span class="privacy-note"><span aria-hidden="true">●</span> Analiz cihazınızda yapılır</span>
+        </div>
+        <label class="sr-only" for="message-input">Şüpheli SMS veya bağlantı</label>
+        <textarea id="message-input" rows="7" maxlength="10000" placeholder="Şüpheli SMS veya bağlantıyı buraya yapıştırın..."></textarea>
+        <div class="input-actions">
+          <button class="button button-secondary" id="paste-button" type="button">Panodan Yapıştır</button>
+          <button class="button button-primary" id="analyze-button" type="button">Güvenliği Kontrol Et</button>
+        </div>
+        <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+        <div class="examples" aria-label="Örnek mesajlar">
+          <span>Hızlı dene:</span>
+          <button class="example-button" type="button" data-example="cargo">Örnek: Sahte Kargo</button>
+          <button class="example-button" type="button" data-example="bank">Örnek: Sahte Burs/Banka</button>
+          <button class="example-button" type="button" data-example="safe">Örnek: Güvenli Mesaj</button>
+        </div>
+      </section>
+
+      <section class="results panel" id="results" aria-labelledby="results-title" hidden>
+        <h2 id="results-title">Analiz sonucu</h2>
+        <div class="risk-card" id="risk-card" aria-live="polite">
+          <div class="risk-score"><span id="risk-score">0</span><small>/ 100</small></div>
+          <div>
+            <p class="risk-label" id="risk-label">Güvenli</p>
+            <p class="risk-summary" id="risk-summary"></p>
+          </div>
+        </div>
+        <h3>Tespit Edilen Bulgular</h3>
+        <ul class="findings-list" id="findings-list"></ul>
+        <div class="result-footer">
+          <button class="button button-report" id="report-button" type="button">Dolandırıcılık Olarak Bildir</button>
+          <p class="form-message" id="report-message" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="panel history" aria-labelledby="history-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="history-title">Son Analizlerim</h2>
+            <p>Son 5 analiziniz yalnızca bu tarayıcıda saklanır.</p>
+          </div>
+          <button class="button button-clear" id="clear-history-button" type="button">Geçmişi Temizle</button>
+        </div>
+        <ul class="history-list" id="history-list"></ul>
+        <p class="empty-history" id="empty-history">Henüz analiz geçmişiniz yok.</p>
+      </section>
+    </main>
+
+    <footer>
+      <p>ACShield sezgisel bir ön değerlendirme sunar; kesin güvenlik garantisi vermez.</p>
+      <p>Şüpheli bağlantılara tıklamayın, kişisel bilgilerinizi paylaşmayın.</p>
+    </footer>
+  </body>
+</html>
