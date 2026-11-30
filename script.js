@@ -11,25 +11,32 @@
     safe: "Merhaba, yarın saat 10.00'da görüşmek üzere. Toplantı notlarını e-posta ile gönderdim."
   };
 
+  // Sık kötüye kullanılan üst düzey alan adları (TLD)
   const suspiciousExtensions = new Set([
     "xyz", "top", "click", "tk", "buzz", "icu", "online", "work", "country", "gq"
   ]);
+
+  // Bilinen bağlantı kısaltma servisleri
   const shorteners = new Set([
     "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd",
     "buff.ly", "cutt.ly", "rebrand.ly", "tiny.cc", "rb.gy"
   ]);
+
+  // Sosyal mühendislik, aciliyet ve finansal baskı ifadeleri
   const urgencyTerms = [
-    { pattern: /icra\s+takibi/i, finding: "“İcra takibi” ifadesiyle hukuki sonuç korkusu oluşturuluyor.", score: 24 },
-    { pattern: /adres\s+hatas[ıi]/i, finding: "“Adres hatası” ifadesiyle kargo teslimatı bahanesi kullanılıyor.", score: 20 },
-    { pattern: /hesab[ıi]n[ıi]z\s+ask[ıi]ya/i, finding: "Hesabın askıya alınacağı söylenerek hızlı hareket etmeniz isteniyor.", score: 24 },
-    { pattern: /hemen\s+t[ıi]klay[ıi]n/i, finding: "“Hemen tıklayın” gibi aciliyet yaratan bir ifade kullanılıyor.", score: 18 },
-    { pattern: /son\s+\d+\s+saat/i, finding: "Kısa bir süre sınırı belirtilerek baskı kuruluyor.", score: 18 },
-    { pattern: /burs\s+onayland[ıi]/i, finding: "Beklenmedik burs vaadi kişisel veya finansal bilgi toplama amacı taşıyabilir.", score: 20 },
-    { pattern: /\bkapora\b/i, finding: "Kapora istenmesi maddi kayıp riski oluşturabilir.", score: 22 },
-    { pattern: /\bIBAN\b/i, finding: "IBAN talep ediliyor; finansal bilgilerinizi doğrulamadan paylaşmayın.", score: 18 },
-    { pattern: /cezal[ıi]\s+i[sş]lem/i, finding: "“Cezalı işlem” ifadesiyle korku ve aciliyet oluşturuluyor.", score: 22 },
-    { pattern: /ödül|ödeme\s+bekliyor|ücretsiz\s+hediye/i, finding: "Beklenmedik ödül veya ödeme vaadi şüpheli olabilir.", score: 14 }
+    { pattern: /icra\s+takibi/i, finding: "“İcra takibi” ifadesiyle hukuki sonuç korkusu oluşturuluyor.", score: 22 },
+    { pattern: /adres\s+hatas[ıi]/i, finding: "“Adres hatası” ifadesiyle kargo teslimatı bahanesi kullanılıyor.", score: 18 },
+    { pattern: /hesab[ıi]n[ıi]z\s+ask[ıi]ya/i, finding: "Hesabın askıya alınacağı söylenerek hızlı hareket etmeniz isteniyor.", score: 22 },
+    { pattern: /hemen\s+t[ıi]klay[ıi]n/i, finding: "“Hemen tıklayın” gibi aciliyet yaratan bir ifade kullanılıyor.", score: 14 },
+    { pattern: /son\s+\d+\s+saat/i, finding: "Kısa bir süre sınırı belirtilerek baskı kuruluyor.", score: 15 },
+    { pattern: /burs\s+onayland[ıi]/i, finding: "Beklenmedik burs vaadi kişisel veya finansal bilgi toplama amacı taşıyabilir.", score: 18 },
+    { pattern: /\bkapora\b/i, finding: "Kapora istenmesi maddi kayıp riski oluşturabilir.", score: 20 },
+    { pattern: /\bIBAN\b/i, finding: "IBAN talep ediliyor; finansal bilgilerinizi doğrulamadan paylaşmayın.", score: 16 },
+    { pattern: /cezal[ıi]\s+i[sş]lem/i, finding: "“Cezalı işlem” ifadesiyle korku ve aciliyet oluşturuluyor.", score: 20 },
+    { pattern: /ödül|ödeme\s+bekliyor|ücretsiz\s+hediye/i, finding: "Beklenmedik ödül veya ödeme vaadi şüpheli olabilir.", score: 12 }
   ];
+
+  // Resmi kurum/banka/kargo adlarının taklit edilme kontrolü
   const impersonationChecks = [
     { name: "PTT", mention: /\bptt\b/i, domains: ["ptt.gov.tr"] },
     { name: "e-Devlet", mention: /e[\s-]?devlet|turkiye\.gov\.tr/i, domains: ["turkiye.gov.tr"] },
@@ -50,7 +57,7 @@
   const emptyHistory = document.querySelector("#empty-history");
   let latestAnalysis = null;
 
-  // URL'leri ayıkla; alan adını güvenli biçimde URL nesnesiyle normalize et.
+  // Metin içindeki URL'leri ayıklar ve URL nesnesine dönüştürür
   function extractUrls(text) {
     const urlPattern = /\b(?:https?:\/\/|www\.)[^\s<>"']+|\b(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>"']*)?/gi;
     const matches = text.match(urlPattern) || [];
@@ -85,16 +92,16 @@
       const host = url.hostname.toLowerCase();
       const extension = host.split(".").pop();
       if (suspiciousExtensions.has(extension)) {
-        addFinding(`Bağlantı, sıkça kötüye kullanılabilen “.${extension}” uzantısını kullanıyor.`, 32);
+        addFinding(`Bağlantı, sıkça kötüye kullanılabilen “.${extension}” uzantısını kullanıyor.`, 34);
       }
       if ([...shorteners].some((domain) => isDomainOrSubdomain(host, domain))) {
-        addFinding("Kısaltılmış bağlantının gerçek hedefi gizli; tıklamadan önce hedef doğrulanamıyor.", 32);
+        addFinding("Kısaltılmış bağlantının gerçek hedefi gizli; tıklamadan önce hedef doğrulanamıyor.", 34);
       }
       if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host) || (host.startsWith("[") && host.endsWith("]"))) {
-        addFinding("Bağlantı bir IP adresine yöneliyor; bu, sahte sitelerde görülebilen bir işarettir.", 32);
+        addFinding("Bağlantı bir IP adresine yöneliyor; bu, sahte sitelerde görülebilen bir işarettir.", 34);
       }
       if (url.protocol === "http:") {
-        addFinding("Bağlantı HTTPS yerine şifrelenmemiş HTTP kullanıyor.", 18);
+        addFinding("Bağlantı HTTPS yerine şifrelenmemiş HTTP kullanıyor.", 14);
       }
     }
 
@@ -104,7 +111,7 @@
         check.domains.some((domain) => isDomainOrSubdomain(url.hostname.toLowerCase(), domain))
       );
       if (!hasOfficialDomain) {
-        addFinding(`${check.name} adı geçiyor ancak bağlantı resmi alan adıyla eşleşmiyor (veya resmi bağlantı yok). Kurum taklidi olabilir.`, 38);
+        addFinding(`${check.name} adı geçiyor ancak bağlantı resmi alan adıyla eşleşmiyor (veya resmi bağlantı yok). Kurum taklidi olabilir.`, 36);
       }
     }
 
@@ -120,6 +127,7 @@
     return { score, findings, message: text, timestamp: new Date().toISOString() };
   }
 
+  // 0-30: Güvenli | 31-65: Şüpheli | 66-100: Yüksek Risk
   function riskLevel(score) {
     if (score <= 30) return { className: "safe", label: "Güvenli", summary: "Belirgin bir risk işareti bulunmadı. Yine de dikkatli olun." };
     if (score <= 65) return { className: "suspicious", label: "Şüpheli", summary: "Bazı risk işaretleri bulundu. Bağlantıya tıklamadan önce doğrulayın." };
