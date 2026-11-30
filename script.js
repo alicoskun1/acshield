@@ -59,16 +59,28 @@
 
   // Metin içindeki URL'leri ayıklar ve URL nesnesine dönüştürür
   function extractUrls(text) {
-    const urlPattern = /\b(?:https?:\/\/|www\.)[^\s<>"']+|\b(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:\/[^\s<>"']*)?/gi;
-    const matches = text.match(urlPattern) || [];
-    return [...new Set(matches.map((match) => {
-      const clean = match.replace(/[),.!?;:'"\]}]+$/g, "");
+    // Önce http(s):// ile başlayan tüm bağlantıları doğrudan yakala
+    const explicitMatches = text.match(/https?:\/\/[^\s<>"')\]}]+/gi) || [];
+    // Ardından www. veya alan adı yapısındaki bağlantıları yakala
+    const domainMatches = text.match(/\b(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+\b(?:\/[^\s<>"')\]}]*)?/gi) || [];
+
+    const combined = [...explicitMatches, ...domainMatches];
+    const normalized = [];
+
+    for (const raw of combined) {
+      const clean = raw.replace(/[),.!?;:'"\]}]+$/g, "");
       try {
-        return new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(clean) ? clean : `https://${clean}`);
+        const candidate = /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
+        const parsed = new URL(candidate);
+        if (parsed.hostname && parsed.hostname.includes(".")) {
+          normalized.push(parsed);
+        }
       } catch {
-        return null;
+        // Geçersiz URL kalıplarını atla
       }
-    }).filter(Boolean))];
+    }
+
+    return [...new Map(normalized.map((u) => [u.href, u])).values()];
   }
 
   function isDomainOrSubdomain(hostname, domain) {
