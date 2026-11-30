@@ -4,156 +4,86 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#ffffff">
-    <meta
-      name="description"
-      content="Şüpheli SMS ve bağlantıları tarayıcında sezgisel olarak analiz et. Mesajların cihazından gönderilmez."
-    >
-    <title>ACShield — Akıllı SMS ve Bağlantı Güvenlik Asistanı</title>
+    <meta name="description" content="Şüpheli SMS ve bağlantılar için açıklanabilir güvenlik analizi.">
+    <title>ACShield – Akıllı SMS ve Bağlantı Güvenlik Asistanı</title>
     <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
   </head>
   <body>
-    <!--
-      THESIS: Şüpheli mesajı göndermeden incele; kategori alışkanlığı olan korku dolu tehdit panellerini reddet.
-      OWN-WORLD: Beyaz çalışma yüzeyi, lacivert metin, kraliyet mavisi eylemler ve yalnızca riske göre yeşil-sarı-kırmızı sinyaller.
-      STORY: Kullanıcı mesajı yapıştırır, açıklanabilir sezgisel bulguları görür ve sonraki adımına bilinçli karar verir.
-      FIRST VIEWPORT: Kalkan markası ve kısa başlık üstte; geniş mesaj alanı, yapıştır ve analiz eylemleri hemen altında.
-      FORM: Tek görevli, yerel analiz tezgâhı; sade operasyon arayüzü ve mobilde tek sütun düzen.
-    -->
-    <div class="page-shell">
-      <header class="topbar">
-        <a class="brand" href="./" aria-label="ACShield ana sayfa">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 40 40" fill="none">
-              <path d="M20 3.75 33 8.3v9.62c0 8.7-5.33 15.08-13 18.33C12.33 33 7 26.62 7 17.92V8.3L20 3.75Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
-              <path d="m14.2 20.1 3.85 3.85 7.8-8.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </span>
-          <span class="brand-name">ACShield</span>
-        </a>
-        <span class="privacy-indicator"><span class="privacy-dot"></span> Analiz cihazında yapılır</span>
-      </header>
+    <header class="site-header">
+      <a class="brand" href="#" aria-label="ACShield ana sayfa">
+        <svg class="brand-icon" viewBox="0 0 48 48" role="img" aria-label="Kalkan">
+          <path d="M24 4 41 10v12c0 11-7.3 18.5-17 22C14.3 40.5 7 33 7 22V10L24 4Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+          <path d="m16.5 23.5 5 5 10-11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>ACShield</span>
+      </a>
+      <span class="header-caption">Akıllı SMS ve Bağlantı Güvenlik Asistanı</span>
+    </header>
 
-      <main>
-        <section class="intro" aria-labelledby="page-title">
-          <h1 id="page-title">Mesajı açmadan önce<br class="desktop-break"> güvenliğini kontrol et.</h1>
-          <p class="intro-copy">
-            Şüpheli SMS’i veya bağlantıyı buraya ekle. Risk işaretlerini tarayıcında inceleyelim; mesajın hiçbir yere gönderilmez.
-          </p>
-        </section>
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">DİJİTAL GÜVENLİĞİNİZ İÇİN</p>
+        <h1 id="page-title">Şüpheli mesajları birlikte inceleyelim.</h1>
+        <p>SMS veya bağlantı metnini aşağıya yapıştırın. ACShield, dikkat edilmesi gereken işaretleri açıkça gösterir.</p>
+      </section>
 
-        <section class="analysis-panel" aria-labelledby="analysis-title">
-          <div class="panel-heading">
-            <div>
-              <h2 id="analysis-title">Mesajını analiz et</h2>
-              <p>SMS metnini veya bağlantıyı aşağıya yapıştır.</p>
-            </div>
-            <span class="local-badge">
-              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2m-8 0h9v6h-9V7Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              Yalnızca bu cihazda
-            </span>
+      <section class="panel analyzer" aria-labelledby="analyzer-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="analyzer-title">Mesajı analiz et</h2>
+            <p>Kişisel bilgilerinizi ve doğrulama kodlarınızı paylaşmayın.</p>
           </div>
+          <span class="privacy-note"><span aria-hidden="true">●</span> Analiz cihazınızda yapılır</span>
+        </div>
+        <label class="sr-only" for="message-input">Şüpheli SMS veya bağlantı</label>
+        <textarea id="message-input" rows="7" maxlength="10000" placeholder="Şüpheli SMS veya bağlantıyı buraya yapıştırın..."></textarea>
+        <div class="input-actions">
+          <button class="button button-secondary" id="paste-button" type="button">Panodan Yapıştır</button>
+          <button class="button button-primary" id="analyze-button" type="button">Güvenliği Kontrol Et</button>
+        </div>
+        <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+        <div class="examples" aria-label="Örnek mesajlar">
+          <span>Hızlı dene:</span>
+          <button class="example-button" type="button" data-example="cargo">Örnek: Sahte Kargo</button>
+          <button class="example-button" type="button" data-example="bank">Örnek: Sahte Burs/Banka</button>
+          <button class="example-button" type="button" data-example="safe">Örnek: Güvenli Mesaj</button>
+        </div>
+      </section>
 
-          <label class="visually-hidden" for="message-input">Kontrol edilecek SMS veya bağlantı</label>
-          <textarea
-            id="message-input"
-            rows="7"
-            maxlength="10000"
-            placeholder="Örnek: Kargonuz adres hatası nedeniyle bekletiliyor. Teslimat için hemen tıklayın: http://ptt-kargo-odeme.xyz"
-            aria-describedby="input-help input-error"
-          ></textarea>
-          <div class="input-meta">
-            <p id="input-help">Kişisel bilgilerini ve doğrulama kodlarını paylaşma.</p>
-            <span id="char-count" aria-live="polite">0 / 10.000</span>
+      <section class="results panel" id="results" aria-labelledby="results-title" hidden>
+        <h2 id="results-title">Analiz sonucu</h2>
+        <div class="risk-card" id="risk-card" aria-live="polite">
+          <div class="risk-score"><span id="risk-score">0</span><small>/ 100</small></div>
+          <div>
+            <p class="risk-label" id="risk-label">Güvenli</p>
+            <p class="risk-summary" id="risk-summary"></p>
           </div>
-          <p class="inline-error" id="input-error" role="alert"></p>
+        </div>
+        <h3>Tespit Edilen Bulgular</h3>
+        <ul class="findings-list" id="findings-list"></ul>
+        <div class="result-footer">
+          <button class="button button-report" id="report-button" type="button">Dolandırıcılık Olarak Bildir</button>
+          <p class="form-message" id="report-message" role="status" aria-live="polite"></p>
+        </div>
+      </section>
 
-          <div class="action-row">
-            <button class="button button-secondary" id="paste-button" type="button">
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M7 4.5h-2A1.5 1.5 0 0 0 3.5 6v9A1.5 1.5 0 0 0 5 16.5h10a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 15 4.5h-2M7.5 3.5h5v3h-5v-3Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              Panodan Yapıştır
-            </button>
-            <button class="button button-primary" id="analyze-button" type="button">
-              Güvenliği Kontrol Et
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M4 10h11m0 0-4.5-4.5M15 10l-4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
+      <section class="panel history" aria-labelledby="history-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="history-title">Son Analizlerim</h2>
+            <p>Son 5 analiziniz yalnızca bu tarayıcıda saklanır.</p>
           </div>
+          <button class="button button-clear" id="clear-history-button" type="button">Geçmişi Temizle</button>
+        </div>
+        <ul class="history-list" id="history-list"></ul>
+        <p class="empty-history" id="empty-history">Henüz analiz geçmişiniz yok.</p>
+      </section>
+    </main>
 
-          <div class="examples" aria-label="Örnek mesajlar">
-            <span class="examples-label">Hemen dene</span>
-            <button class="example-button" type="button" data-example="cargo">Örnek: Sahte Kargo</button>
-            <button class="example-button" type="button" data-example="bank">Örnek: Sahte Burs/Banka</button>
-            <button class="example-button" type="button" data-example="safe">Örnek: Güvenli Mesaj</button>
-          </div>
-          <p class="status-message" id="action-status" role="status" aria-live="polite"></p>
-        </section>
-
-        <section class="result-section" id="result-section" aria-labelledby="result-title" hidden>
-          <div class="result-heading">
-            <div>
-              <h2 id="result-title">Analiz sonucu</h2>
-              <p>Bu değerlendirme mesajdaki işaretlere dayanır.</p>
-            </div>
-            <span class="result-time" id="result-time"></span>
-          </div>
-
-          <article class="risk-card" id="risk-card" aria-live="polite">
-            <div class="score-wrap">
-              <span class="score-label">Risk skoru</span>
-              <span class="score-value" id="risk-score">0</span>
-              <span class="score-out-of">/ 100</span>
-            </div>
-            <div class="verdict-copy">
-              <span class="verdict-label" id="risk-label">Güvenli</span>
-              <p id="risk-summary"></p>
-            </div>
-          </article>
-
-          <div class="findings-block">
-            <h3>Tespit edilen bulgular</h3>
-            <ul class="findings-list" id="findings-list"></ul>
-          </div>
-          <p class="analysis-disclaimer">
-            ACShield sezgisel kontroller kullanır; sonuç kesin güvenlik garantisi değildir. Şüpheli bağlantılara tıklama, kod veya kişisel bilgi paylaşma.
-          </p>
-          <div class="report-row">
-            <p id="report-status" role="status" aria-live="polite"></p>
-            <button class="button button-report" id="report-button" type="button">
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M5 3.5h10v13l-5-3-5 3v-13Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-                <path d="M8 7h4M8 9.5h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-              </svg>
-              Dolandırıcılık Olarak Bildir
-            </button>
-          </div>
-        </section>
-
-        <section class="history-section" aria-labelledby="history-title">
-          <div class="history-heading">
-            <div>
-              <h2 id="history-title">Son analizlerim</h2>
-              <p>Son 5 analiz, bu tarayıcıda saklanır.</p>
-            </div>
-            <button class="text-button" id="clear-history-button" type="button">Geçmişi temizle</button>
-          </div>
-          <div class="history-content" id="history-content">
-            <p class="empty-history" id="empty-history">Henüz analiz yok. Bir mesaj kontrol ettiğinde burada görünür.</p>
-            <ul class="history-list" id="history-list"></ul>
-          </div>
-          <p class="storage-notice" id="storage-notice" role="status" aria-live="polite"></p>
-        </section>
-      </main>
-
-      <footer class="footer">
-        <span>ACShield — Akıllı SMS ve Bağlantı Güvenlik Asistanı</span>
-        <span>Bu araç mesajlarını sunucuya göndermez.</span>
-      </footer>
-    </div>
-    <script src="script.js"></script>
+    <footer>
+      <p>ACShield sezgisel bir ön değerlendirme sunar; kesin güvenlik garantisi vermez.</p>
+      <p>Şüpheli bağlantılara tıklamayın, kişisel bilgilerinizi paylaşmayın.</p>
+    </footer>
   </body>
 </html>
