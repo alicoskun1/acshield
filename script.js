@@ -59,10 +59,10 @@
 
   // Metin içindeki URL'leri ayıklar ve URL nesnesine dönüştürür
   function extractUrls(text) {
-    // Önce http(s):// ile başlayan tüm bağlantıları doğrudan yakala
+    // Önce http(s):// ile başlayan açık bağlantıları yakala
     const explicitMatches = text.match(/https?:\/\/[^\s<>"')\]}]+/gi) || [];
     // Ardından www. veya alan adı yapısındaki bağlantıları yakala
-    const domainMatches = text.match(/\b(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+\b(?:\/[^\s<>"')\]}]*)?/gi) || [];
+    const domainMatches = text.match(/(?<![a-z0-9-])(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+\b(?:\/[^\s<>"')\]}]*)?/gi) || [];
 
     const combined = [...explicitMatches, ...domainMatches];
     const normalized = [];
@@ -72,7 +72,9 @@
       try {
         const candidate = /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
         const parsed = new URL(candidate);
-        if (parsed.hostname && parsed.hostname.includes(".")) {
+        const parts = parsed.hostname.toLowerCase().split(".").filter(Boolean);
+        // En az "alanadi.uzanti" yapısında ve uzantısı harflerden oluşan geçerli host kabul et
+        if (parts.length >= 2 && /^[a-z]{2,}$/i.test(parts[parts.length - 1])) {
           normalized.push(parsed);
         }
       } catch {
