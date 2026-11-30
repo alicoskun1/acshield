@@ -41,8 +41,10 @@
   ];
 
   const input = document.querySelector("#message-input");
+  const charCount = document.querySelector("#char-count");
   const formMessage = document.querySelector("#form-message");
   const results = document.querySelector("#results");
+  const resultTime = document.querySelector("#result-time");
   const riskCard = document.querySelector("#risk-card");
   const historyList = document.querySelector("#history-list");
   const emptyHistory = document.querySelector("#empty-history");
@@ -169,6 +171,12 @@
     document.querySelector("#risk-score").textContent = String(analysis.score);
     document.querySelector("#risk-label").textContent = level.label;
     document.querySelector("#risk-summary").textContent = level.summary;
+    const analyzedAt = new Date(analysis.timestamp);
+    resultTime.dateTime = analysis.timestamp;
+    resultTime.textContent = new Intl.DateTimeFormat("tr-TR", {
+      dateStyle: "medium",
+      timeStyle: "short"
+    }).format(analyzedAt);
     riskCard.className = `risk-card ${level.className}`;
     const findingsList = document.querySelector("#findings-list");
     findingsList.replaceChildren();
@@ -178,10 +186,19 @@
       findingsList.append(item);
     }
     results.hidden = false;
+    results.classList.remove("is-entering");
+    void results.offsetWidth;
+    results.classList.add("is-entering");
     document.querySelector("#report-message").textContent = "";
     document.querySelector("#report-button").disabled = false;
-    results.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    results.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
   }
+
+  input.addEventListener("input", () => {
+    charCount.textContent = `${input.value.length.toLocaleString("tr-TR")} / 10.000`;
+    formMessage.textContent = "";
+  });
 
   document.querySelector("#analyze-button").addEventListener("click", () => {
     const message = input.value.trim();
@@ -205,7 +222,8 @@
         formMessage.textContent = "Panoda yapıştırılacak bir metin bulunamadı.";
         return;
       }
-      input.value = text;
+      input.value = text.slice(0, 10000);
+      input.dispatchEvent(new Event("input"));
       input.focus();
     } catch {
       formMessage.textContent = "Panoya erişilemedi. Metni kopyalayıp kutuya elle yapıştırabilirsiniz.";
@@ -215,6 +233,7 @@
   document.querySelectorAll("[data-example]").forEach((button) => {
     button.addEventListener("click", () => {
       input.value = examples[button.dataset.example];
+      input.dispatchEvent(new Event("input"));
       formMessage.textContent = "";
       input.focus();
     });
@@ -247,4 +266,5 @@
   });
 
   renderHistory();
+  input.dispatchEvent(new Event("input"));
 })();
